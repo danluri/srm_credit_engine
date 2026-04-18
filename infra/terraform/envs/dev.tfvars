@@ -1,0 +1,9 @@
+environment             = "dev"
+region                  = "sa-east-1"
+eks_node_instance_types = ["t3.medium"]
+eks_node_desired_size   = 2
+eks_node_max_size       = 4
+rds_instance_class      = "db.t4g.micro"
+rds_allocated_storage   = 20
+rds_multi_az            = false
+msk_broker_count        = 0

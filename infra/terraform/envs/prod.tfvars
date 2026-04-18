@@ -1,0 +1,10 @@
+environment             = "prod"
+region                  = "sa-east-1"
+eks_node_instance_types = ["m6i.xlarge"]
+eks_node_desired_size   = 6
+eks_node_max_size       = 30
+rds_instance_class      = "db.r6g.2xlarge"
+rds_allocated_storage   = 200
+rds_multi_az            = true
+msk_broker_count        = 6
+msk_broker_instance_type = "kafka.m5.large"

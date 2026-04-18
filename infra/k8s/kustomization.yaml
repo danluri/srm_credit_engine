@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: srm-credit
+
+resources:
+  - namespace.yaml
+  - backend/configmap.yaml
+  - backend/external-secret.yaml
+  - backend/deployment.yaml
+  - backend/service.yaml
+  - backend/hpa.yaml
+  - ai/deployment.yaml
+  - frontend/deployment.yaml
+  - ingress.yaml
+
+commonLabels:
+  app.kubernetes.io/part-of: srm-credit-engine
+  app.kubernetes.io/managed-by: kustomize

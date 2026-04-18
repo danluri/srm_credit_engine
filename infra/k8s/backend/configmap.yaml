@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  namespace: srm-credit
+data:
+  SRM_LOG_LEVEL: "INFO"
+  SRM_ENVIRONMENT: "prod"
+  SRM_AI_SERVICE_URL: "http://ai-service.srm-credit.svc.cluster.local:5001"
+  SRM_CORS_ORIGINS: "https://app.srm.example.com"
+  SRM_EXCHANGE_RATE_MAX_AGE_MINUTES: "60"
