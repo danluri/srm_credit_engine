@@ -5,7 +5,7 @@ End-to-end solution — FastAPI monolith, Flask/LangChain sidecar for AI narrati
 React operator console, Clean Architecture, Strategy Pattern, optimistic locking,
 server-side-paginated analytical reports, Prometheus metrics and structured logs.
 
-> Status: production-grade reference implementation. 101+ tests, 100% of
+> Status: production-grade reference implementation. 94+ tests, 100% of
 > critical paths covered (domain, application, HTTP boundary, FX math, AI
 > fallback).
 
