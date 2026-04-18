@@ -119,6 +119,15 @@ class ContratoMutuoStrategy(PricingStrategy):
         return Decimal("0.035")
 
 
+class NotaPromissoriaStrategy(PricingStrategy):
+    """Promissory note — sits between duplicata and cheque in the risk curve."""
+
+    type_code = "NOTA_PROMISSORIA"
+
+    def _spread(self, ctx: PricingContext) -> Decimal:
+        return Decimal("0.022")
+
+
 class PricingStrategyRegistry:
     """Resolves strategies by type-code. Lets us add products without editing callers."""
 
@@ -146,4 +155,5 @@ class PricingStrategyRegistry:
         reg.register(DuplicataMercantilStrategy())
         reg.register(ChequePreDatadoStrategy())
         reg.register(ContratoMutuoStrategy())
+        reg.register(NotaPromissoriaStrategy())
         return reg
