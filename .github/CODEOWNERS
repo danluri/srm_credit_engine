@@ -1,0 +1,25 @@
+# CODEOWNERS — automatic reviewer assignment
+# https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Default owners
+*                               @srm-asset/platform
+
+# Backend by layer
+/backend/app/domain/            @srm-asset/domain-architects
+/backend/app/application/       @srm-asset/domain-architects
+/backend/app/infrastructure/    @srm-asset/platform
+/backend/app/interfaces/        @srm-asset/platform
+/backend/app/ai_service/        @srm-asset/ai
+
+# Frontend
+/frontend/                      @srm-asset/frontend
+
+# Docs & ADRs — require architecture review
+/docs/adr/                      @srm-asset/architecture
+/docs/diagrams/                 @srm-asset/architecture
+/docs/high-scale-design.md      @srm-asset/architecture
+
+# CI / tooling
+/.github/                       @srm-asset/platform
+/.pre-commit-config.yaml        @srm-asset/platform
+/Makefile                       @srm-asset/platform
