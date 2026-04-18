@@ -100,8 +100,7 @@ class DuplicataMercantilStrategy(PricingStrategy):
     type_code = "DUPLICATA_MERCANTIL"
 
     def _spread(self, ctx: PricingContext) -> Decimal:
-        # Align with Q2 product rate sheet (1.5% a.m.).
-        return Decimal("0.15")
+        return Decimal("0.015")
 
 
 class ChequePreDatadoStrategy(PricingStrategy):
