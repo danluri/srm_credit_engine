@@ -36,9 +36,7 @@ class ExchangeRate:
         base = self.base_currency.upper()
         quote = self.quote_currency.upper()
         if base == quote:
-            raise CurrencyMismatchError(
-                "Cannot build an ExchangeRate between the same currency"
-            )
+            raise CurrencyMismatchError("Cannot build an ExchangeRate between the same currency")
 
         if self.quoted_at.tzinfo is None:
             raise InvalidMoneyError("quoted_at must be timezone-aware")
@@ -53,8 +51,7 @@ class ExchangeRate:
         if amount.currency_code == self.quote_currency:
             return Money(amount.amount / self.rate, self.base_currency)
         raise CurrencyMismatchError(
-            f"Rate {self.base_currency}/{self.quote_currency} cannot convert "
-            f"{amount.currency_code}"
+            f"Rate {self.base_currency}/{self.quote_currency} cannot convert {amount.currency_code}"
         )
 
     def is_fresh(self, max_age_minutes: int) -> bool:

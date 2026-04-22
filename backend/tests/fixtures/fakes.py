@@ -96,9 +96,15 @@ class InMemoryTransactionRepository(TransactionRepository):
 
 @dataclass
 class FakeUnitOfWork(UnitOfWork):
-    transactions: InMemoryTransactionRepository = field(default_factory=InMemoryTransactionRepository)
-    exchange_rates: InMemoryExchangeRateRepository = field(default_factory=InMemoryExchangeRateRepository)
-    receivable_types: InMemoryReceivableTypeRepository = field(default_factory=InMemoryReceivableTypeRepository)
+    transactions: InMemoryTransactionRepository = field(
+        default_factory=InMemoryTransactionRepository
+    )
+    exchange_rates: InMemoryExchangeRateRepository = field(
+        default_factory=InMemoryExchangeRateRepository
+    )
+    receivable_types: InMemoryReceivableTypeRepository = field(
+        default_factory=InMemoryReceivableTypeRepository
+    )
     assignors: InMemoryAssignorRepository = field(default_factory=InMemoryAssignorRepository)
     committed: bool = False
     rolled_back: bool = False
@@ -139,6 +145,4 @@ class InMemorySettlementReader(SettlementStatementReader):
             and (currency is None or r.settlement_currency == currency)
         ]
         page = filtered[offset : offset + limit]
-        return SettlementStatementPage(
-            rows=page, total=len(filtered), limit=limit, offset=offset
-        )
+        return SettlementStatementPage(rows=page, total=len(filtered), limit=limit, offset=offset)

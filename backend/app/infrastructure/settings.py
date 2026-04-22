@@ -28,7 +28,10 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     api_key: str = Field(default="dev-local-key", min_length=8)
     ai_service_url: str = "http://localhost:5001"
-    ai_mode: Literal["mock", "openai", "anthropic"] = "mock"
+    ai_mode: Literal["mock", "openai", "anthropic", "ollama"] = "mock"
+    ai_model: str = "mistral"
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_timeout_secs: float = 30.0
     cors_origins: str = "http://localhost:5173"
     exchange_rate_max_age_minutes: int = 60 * 24
 

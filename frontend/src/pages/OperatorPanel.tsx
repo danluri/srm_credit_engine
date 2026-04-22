@@ -2,13 +2,13 @@ import { useMemo, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 
 import { api } from "@/api/client";
-import { useAssignors, useReceivableTypes } from "@/hooks/useCatalog";
-import { formatMoney, formatPercent } from "@/lib/format";
 import type {
   PricingResponse,
   TransactionLineRequest,
   TransactionResponse,
 } from "@/api/types";
+import { useAssignors, useReceivableTypes } from "@/hooks/useCatalog";
+import { formatMoney, formatPercent } from "@/lib/format";
 
 interface LineDraft extends TransactionLineRequest {
   localId: number;
@@ -22,6 +22,7 @@ function defaultLine(nextId: number, defaultCode: string): LineDraft {
   const maturity = new Date(today.getTime() + 30 * 86_400_000)
     .toISOString()
     .slice(0, 10);
+
   return {
     localId: nextId,
     receivable_type_code: defaultCode,
@@ -45,6 +46,7 @@ export function OperatorPanel() {
   const [submitted, setSubmitted] = useState<TransactionResponse | null>(null);
 
   const defaultCode = types.data?.[0]?.code ?? "DUPLICATA_MERCANTIL";
+  const selectedAssignor = assignors.data?.find((a) => a.id === assignorId);
 
   const simulate = useMutation({
     mutationFn: api.simulatePricing,
@@ -61,9 +63,17 @@ export function OperatorPanel() {
 
   const totalFace = useMemo(
     () =>
-      lines.reduce((acc, l) => acc + Number.parseFloat(l.face_value_amount || "0"), 0),
+      lines.reduce((acc, line) => {
+        return acc + Number.parseFloat(line.face_value_amount || "0");
+      }, 0),
     [lines],
   );
+
+  const canSettle = Boolean(assignorId && lines.length > 0 && !create.isPending);
+  const missingSetup = [
+    !assignorId ? "select an assignor" : null,
+    lines.length === 0 ? "add at least one receivable" : null,
+  ].filter(Boolean);
 
   const handleAddLine = () => {
     setLines((prev) => [...prev, defaultLine(prev.length + 1, defaultCode)]);
@@ -71,7 +81,7 @@ export function OperatorPanel() {
 
   const updateLine = (localId: number, patch: Partial<LineDraft>) => {
     setLines((prev) =>
-      prev.map((l) => (l.localId === localId ? { ...l, ...patch } : l)),
+      prev.map((line) => (line.localId === localId ? { ...line, ...patch } : line)),
     );
   };
 
@@ -89,30 +99,60 @@ export function OperatorPanel() {
   };
 
   const handleCreate = () => {
-    if (!assignorId || lines.length === 0) return;
+    if (!canSettle) return;
     create.mutate({
       assignor_id: assignorId,
       settlement_currency: settlementCurrency,
       base_monthly_rate: baseRate,
-      lines: lines.map(({ localId: _lid, ...rest }) => rest),
+      lines: lines.map(({ localId: _localId, ...rest }) => rest),
     });
   };
 
   return (
-    <div>
-      <div className="card">
-        <h2>Transaction Builder</h2>
+    <div className="operator-workspace">
+      <section className="page-heading">
+        <div>
+          <p className="eyebrow">Operator console</p>
+          <h2>Build, simulate and settle receivables</h2>
+        </div>
+        <span className="status-pill">ACID settlement</span>
+      </section>
+
+      <section className="summary-bar" aria-label="Operation summary">
+        <div className="summary-item">
+          <span>Assignor</span>
+          <strong>{selectedAssignor?.legal_name ?? "Not selected"}</strong>
+        </div>
+        <div className="summary-item">
+          <span>Lines</span>
+          <strong>{lines.length}</strong>
+        </div>
+        <div className="summary-item">
+          <span>Total face</span>
+          <strong>{formatMoney(totalFace.toFixed(2), settlementCurrency)}</strong>
+        </div>
+        <div className="summary-item">
+          <span>Settlement</span>
+          <strong>{settlementCurrency}</strong>
+        </div>
+      </section>
+
+      <section className="card">
+        <div className="section-title">
+          <span className="step-number">1</span>
+          <div>
+            <p className="eyebrow">Operation setup</p>
+            <h2>Counterparty and settlement terms</h2>
+          </div>
+        </div>
         <div className="row">
           <label>
             Assignor
-            <select
-              value={assignorId}
-              onChange={(e) => setAssignorId(e.target.value)}
-            >
-              <option value="">Select…</option>
-              {assignors.data?.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.legal_name}
+            <select value={assignorId} onChange={(e) => setAssignorId(e.target.value)}>
+              <option value="">Select...</option>
+              {assignors.data?.map((assignor) => (
+                <option key={assignor.id} value={assignor.id}>
+                  {assignor.legal_name}
                 </option>
               ))}
             </select>
@@ -123,13 +163,13 @@ export function OperatorPanel() {
               value={settlementCurrency}
               onChange={(e) => setSettlementCurrency(e.target.value)}
             >
-              {CURRENCIES.map((c) => (
-                <option key={c}>{c}</option>
+              {CURRENCIES.map((currency) => (
+                <option key={currency}>{currency}</option>
               ))}
             </select>
           </label>
           <label>
-            Base monthly rate (decimal)
+            Base monthly rate
             <input
               type="number"
               step="0.001"
@@ -140,28 +180,50 @@ export function OperatorPanel() {
             />
           </label>
         </div>
-      </div>
+      </section>
 
-      <div className="card">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <h2>Receivables</h2>
+      <section className="card">
+        <div className="section-title with-action">
+          <span className="step-number">2</span>
+          <div>
+            <p className="eyebrow">Receivables</p>
+            <h2>Build the settlement batch</h2>
+          </div>
           <button type="button" onClick={handleAddLine}>
             + Add line
           </button>
         </div>
-        {lines.length === 0 && <p>No receivables yet — add at least one to settle.</p>}
+
+        {lines.length === 0 && (
+          <div className="empty-state">
+            <strong>No receivables in this batch</strong>
+            <span>Add the first receivable to unlock simulation and settlement.</span>
+            <button type="button" onClick={handleAddLine}>
+              Add first receivable
+            </button>
+          </div>
+        )}
+
         {lines.map((line) => (
-          <div key={line.localId} className="card" style={{ marginTop: "1rem" }}>
+          <div key={line.localId} className="line-panel">
+            <div className="line-heading">
+              <strong>Receivable #{line.localId}</strong>
+              <span>
+                {line.face_value_currency} {line.face_value_amount || "0.00"}
+              </span>
+            </div>
             <div className="row">
               <label>
                 Type
                 <select
                   value={line.receivable_type_code}
-                  onChange={(e) => updateLine(line.localId, { receivable_type_code: e.target.value })}
+                  onChange={(e) =>
+                    updateLine(line.localId, { receivable_type_code: e.target.value })
+                  }
                 >
-                  {types.data?.map((t) => (
-                    <option key={t.code} value={t.code}>
-                      {t.name} ({formatPercent(t.monthly_spread)})
+                  {types.data?.map((type) => (
+                    <option key={type.code} value={type.code}>
+                      {type.name} ({formatPercent(type.monthly_spread)})
                     </option>
                   ))}
                 </select>
@@ -172,17 +234,21 @@ export function OperatorPanel() {
                   type="number"
                   step="0.01"
                   value={line.face_value_amount}
-                  onChange={(e) => updateLine(line.localId, { face_value_amount: e.target.value })}
+                  onChange={(e) =>
+                    updateLine(line.localId, { face_value_amount: e.target.value })
+                  }
                 />
               </label>
               <label>
                 Currency
                 <select
                   value={line.face_value_currency}
-                  onChange={(e) => updateLine(line.localId, { face_value_currency: e.target.value })}
+                  onChange={(e) =>
+                    updateLine(line.localId, { face_value_currency: e.target.value })
+                  }
                 >
-                  {CURRENCIES.map((c) => (
-                    <option key={c}>{c}</option>
+                  {CURRENCIES.map((currency) => (
+                    <option key={currency}>{currency}</option>
                   ))}
                 </select>
               </label>
@@ -199,35 +265,43 @@ export function OperatorPanel() {
                 <input
                   type="date"
                   value={line.maturity_date}
-                  onChange={(e) => updateLine(line.localId, { maturity_date: e.target.value })}
+                  onChange={(e) =>
+                    updateLine(line.localId, { maturity_date: e.target.value })
+                  }
                 />
               </label>
             </div>
-            <div style={{ marginTop: "0.75rem", display: "flex", gap: "0.5rem" }}>
+            <div className="button-row">
               <button type="button" onClick={() => handleSimulate(line)}>
-                Simulate
+                Simulate line
               </button>
               <button
                 type="button"
+                className="secondary-button"
                 onClick={() =>
-                  setLines((prev) => prev.filter((l) => l.localId !== line.localId))
+                  setLines((prev) => prev.filter((item) => item.localId !== line.localId))
                 }
-                style={{ background: "#374151", color: "#e5e7eb" }}
               >
                 Remove
               </button>
             </div>
           </div>
         ))}
-      </div>
+      </section>
 
       {simulate.isError && (
         <div className="card error">Simulation failed: {(simulate.error as Error).message}</div>
       )}
 
       {simulation && (
-        <div className="card">
-          <h3>Simulation result</h3>
+        <section className="card">
+          <div className="section-title">
+            <span className="step-number">3</span>
+            <div>
+              <p className="eyebrow">Simulation</p>
+              <h2>Latest pricing result</h2>
+            </div>
+          </div>
           <div className="stats">
             <div className="stat">
               <div className="label">Present value</div>
@@ -252,35 +326,45 @@ export function OperatorPanel() {
               </div>
             )}
           </div>
-        </div>
+        </section>
       )}
 
-      <div className="card">
+      <section className="card">
+        <div className="section-title">
+          <span className="step-number">4</span>
+          <div>
+            <p className="eyebrow">Settlement</p>
+            <h2>Review and submit</h2>
+          </div>
+        </div>
         <div className="stats">
           <div className="stat">
             <div className="label">Lines</div>
             <div className="value">{lines.length}</div>
           </div>
           <div className="stat">
-            <div className="label">Sum of face values (raw)</div>
-            <div className="value">{totalFace.toFixed(2)}</div>
+            <div className="label">Sum of face values</div>
+            <div className="value">{formatMoney(totalFace.toFixed(2), settlementCurrency)}</div>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={handleCreate}
-          disabled={!assignorId || lines.length === 0 || create.isPending}
-        >
-          {create.isPending ? "Settling…" : "Create & Settle Transaction"}
-        </button>
-        {create.isError && (
-          <div className="error">Failed: {(create.error as Error).message}</div>
+        {!canSettle && (
+          <div className="notice">Required before settlement: {missingSetup.join(", ")}.</div>
         )}
-      </div>
+        <button type="button" onClick={handleCreate} disabled={!canSettle}>
+          {create.isPending ? "Settling..." : "Create & Settle Transaction"}
+        </button>
+        {create.isError && <div className="error">Failed: {(create.error as Error).message}</div>}
+      </section>
 
       {submitted && (
-        <div className="card">
-          <h3>Settled transaction</h3>
+        <section className="card">
+          <div className="section-title">
+            <span className="step-number success">OK</span>
+            <div>
+              <p className="eyebrow">Completed</p>
+              <h2>Settled transaction</h2>
+            </div>
+          </div>
           <p>
             <span className={`status ${submitted.status}`}>{submitted.status}</span>
             <span style={{ marginLeft: "1rem", color: "var(--muted)" }}>
@@ -311,7 +395,7 @@ export function OperatorPanel() {
               <div className="value">{submitted.version}</div>
             </div>
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

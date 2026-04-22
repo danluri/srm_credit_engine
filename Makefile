@@ -3,6 +3,7 @@ SHELL := /bin/bash
 .PHONY: help install install-backend install-frontend hooks \
         up down restart logs logs-backend logs-ai logs-frontend \
         test test-backend test-unit test-integration test-frontend \
+        eval-ai eval-ai-ollama \
         lint lint-backend lint-frontend format typecheck \
         migrate revision shell db-shell \
         build docker-build clean coverage ci-local
@@ -43,6 +44,37 @@ logs-ai: ## Tail AI sidecar logs only
 logs-frontend: ## Tail frontend logs only
 	docker compose logs -f frontend
 
+## --- Ollama/Llama (Local AI) -----------------------------------------------
+ollama-up: ## Start full stack with Ollama container
+	docker compose --profile ollama up -d --build
+	@echo "✓ Ollama started. Run 'make ollama-pull' to download a model."
+
+ollama-down: ## Stop Ollama stack (keeps volumes)
+	docker compose --profile ollama down
+
+ollama-logs: ## Tail Ollama logs
+	docker compose logs -f ollama
+
+ollama-pull: ## Pull the configured local model (mistral)
+	docker compose --profile ollama exec ollama ollama pull mistral
+	@echo "✓ Model ready. Switch to Ollama: SRM_AI_MODE=ollama"
+
+ollama-list: ## List available models in Ollama
+	docker compose --profile ollama exec ollama ollama list
+
+ollama-test: ## Test risk explanation with Ollama
+	@curl -s -X POST http://localhost:8000/api/v1/ai/risk-explanation \
+	  -H "Content-Type: application/json" \
+	  -H "X-API-Key: dev-local-key" \
+	  -d '{"receivable_type_code":"DUPLICATA_MERCANTIL","face_value_amount":"10000","face_value_currency":"BRL","settlement_currency":"BRL","effective_monthly_rate":0.015,"term_in_days":30}' \
+	  | python -m json.tool || echo "Error: Ensure backend is running (make up)"
+
+ollama-switch: ## Switch backend to Ollama mode with mistral
+	@echo "Switching to Ollama mode with model: mistral"
+	@docker compose exec -T backend env SRM_AI_MODE=ollama SRM_AI_MODEL=mistral /bin/sh -c "echo switched" || true
+	docker compose restart ai
+	@echo "✓ Backend restarted with Ollama. Test with: make ollama-test"
+
 ## --- Tests ---------------------------------------------------------------
 test: test-backend test-frontend ## Run all tests (backend + frontend)
 
@@ -57,6 +89,12 @@ test-integration: ## Backend: integration tests only
 
 test-frontend: ## Frontend: vitest
 	cd frontend && npm test
+
+eval-ai: ## AI evals: deterministic offline fallback suite
+	cd backend && pytest -q tests/evals -m "evals and not ollama" --no-cov -s
+
+eval-ai-ollama: ## AI evals: run optional Mistral/Ollama suite
+	cd backend && SRM_RUN_OLLAMA_EVALS=1 SRM_AI_MODEL=mistral pytest -q tests/evals -m "evals and ollama" --no-cov -s
 
 coverage: ## Backend coverage report (HTML)
 	cd backend && pytest --cov=app --cov-report=html --cov-report=term-missing

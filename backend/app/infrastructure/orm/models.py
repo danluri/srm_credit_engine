@@ -58,9 +58,7 @@ class ReceivableTypeORM(Base):
     monthly_spread: Mapped[Decimal] = mapped_column(Numeric(10, 6), nullable=False)
     description: Mapped[str] = mapped_column(String(500), default="", nullable=False)
 
-    __table_args__ = (
-        CheckConstraint("monthly_spread >= 0", name="spread_non_negative"),
-    )
+    __table_args__ = (CheckConstraint("monthly_spread >= 0", name="spread_non_negative"),)
 
 
 class ExchangeRateORM(Base):
@@ -89,9 +87,7 @@ class TransactionORM(Base):
     assignor_id: Mapped[uuid.UUID] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("assignors.id"), nullable=False
     )
-    settlement_currency: Mapped[str] = mapped_column(
-        ForeignKey("currencies.code"), nullable=False
-    )
+    settlement_currency: Mapped[str] = mapped_column(ForeignKey("currencies.code"), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False)
     total_face_value: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
     total_present_value: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
@@ -109,9 +105,7 @@ class TransactionORM(Base):
     )
 
     __table_args__ = (
-        CheckConstraint(
-            "status IN ('PENDING','SETTLED','CANCELLED')", name="status_enum"
-        ),
+        CheckConstraint("status IN ('PENDING','SETTLED','CANCELLED')", name="status_enum"),
         Index("ix_transactions_requested_at", "requested_at"),
         Index("ix_transactions_assignor", "assignor_id"),
     )
@@ -132,17 +126,13 @@ class TransactionLineORM(Base):
         PgUUID(as_uuid=True), nullable=False, unique=True
     )
     face_value_amount: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
-    face_value_currency: Mapped[str] = mapped_column(
-        ForeignKey("currencies.code"), nullable=False
-    )
+    face_value_currency: Mapped[str] = mapped_column(ForeignKey("currencies.code"), nullable=False)
     present_value_amount: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
     present_value_currency: Mapped[str] = mapped_column(
         ForeignKey("currencies.code"), nullable=False
     )
     discount_amount: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
-    discount_currency: Mapped[str] = mapped_column(
-        ForeignKey("currencies.code"), nullable=False
-    )
+    discount_currency: Mapped[str] = mapped_column(ForeignKey("currencies.code"), nullable=False)
     effective_monthly_rate: Mapped[Decimal] = mapped_column(Numeric(10, 6), nullable=False)
     applied_exchange_rate: Mapped[Decimal | None] = mapped_column(Numeric(20, 8), nullable=True)
 

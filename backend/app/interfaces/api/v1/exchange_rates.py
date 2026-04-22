@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Body, Depends, Request, status
 
 from app.application.use_cases.update_exchange_rate import (
     UpdateExchangeRateCommand,
@@ -21,7 +21,17 @@ from app.interfaces.schemas.exchange_rates import (
 router = APIRouter(
     prefix="/exchange-rates",
     tags=["exchange-rates"],
-    dependencies=[Depends(require_api_key)],
+)
+
+_UPDATE_EXCHANGE_RATE_BODY = Body(
+    ...,
+    example={
+        "base": "USD",
+        "quote": "BRL",
+        "rate": 5.25,
+        "quoted_at": "2026-04-21T23:47:43.476Z",
+        "source": "manual",
+    },
 )
 
 
@@ -41,8 +51,9 @@ def _uc(c: Annotated[Container, Depends(_container)]) -> UpdateExchangeRateUseCa
     summary="Publish a new FX rate (manual or feed-fed)",
 )
 async def upsert_rate(
-    body: UpdateExchangeRateRequest,
+    _: Annotated[None, Depends(require_api_key)],
     uc: Annotated[UpdateExchangeRateUseCase, Depends(_uc)],
+    body: Annotated[UpdateExchangeRateRequest, _UPDATE_EXCHANGE_RATE_BODY],
 ) -> ExchangeRateResponse:
     rate = uc.execute(
         UpdateExchangeRateCommand(

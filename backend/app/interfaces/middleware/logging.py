@@ -25,9 +25,7 @@ def configure_logging(log_level: str) -> None:
             structlog.processors.format_exc_info,
             structlog.processors.JSONRenderer(),
         ],
-        wrapper_class=structlog.make_filtering_bound_logger(
-            _level_to_int(log_level)
-        ),
+        wrapper_class=structlog.make_filtering_bound_logger(_level_to_int(log_level)),
         cache_logger_on_first_use=True,
     )
 

@@ -10,6 +10,15 @@
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
+-- Alembic version tracking ----------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS alembic_version (
+    version_num VARCHAR(32) NOT NULL
+);
+
+INSERT INTO alembic_version (version_num) VALUES ('20260417_01')
+ON CONFLICT DO NOTHING;
+
 -- Reference tables ------------------------------------------------------------
 
 CREATE TABLE IF NOT EXISTS currencies (
@@ -37,6 +46,8 @@ INSERT INTO receivable_types (code, name, monthly_spread, description) VALUES
     ('CONTRATO_MUTUO',       'Contrato de Mútuo',   0.035, 'Bilateral private loan contract')
 ON CONFLICT (code) DO NOTHING;
 
+-- Seed assignors --------------------------------------------------------------
+
 -- Master tables ---------------------------------------------------------------
 
 CREATE TABLE IF NOT EXISTS assignors (
@@ -62,6 +73,12 @@ CREATE TABLE IF NOT EXISTS exchange_rates (
 
 CREATE INDEX IF NOT EXISTS ix_exchange_rates_pair_time
     ON exchange_rates (base_currency, quote_currency, quoted_at DESC);
+
+-- Seed exchange rates ---------------------------------------------------------
+
+INSERT INTO exchange_rates (base_currency, quote_currency, rate, quoted_at, source) VALUES
+    ('USD', 'BRL', 5.25, NOW(), 'seed')
+ON CONFLICT DO NOTHING;
 
 -- Transactions ----------------------------------------------------------------
 

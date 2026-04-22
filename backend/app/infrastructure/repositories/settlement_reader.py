@@ -38,8 +38,8 @@ SELECT
     t.total_present_value  AS total_present_value,
     t.total_discount       AS total_discount,
     t.status               AS status,
-    t.settled_at           AS settled_at,
-    t.requested_at         AS requested_at
+    CAST(t.settled_at AS DATE)    AS settled_at,
+    CAST(t.requested_at AS DATE)  AS requested_at
 """
 
 _FROM_JOIN = """
@@ -128,12 +128,25 @@ def _as_date(value: object) -> date | None:
         return None
     if isinstance(value, date):
         return value
+    # Handle datetime objects (fallback for older data or different DB configs)
+    from datetime import datetime
+
+    if isinstance(value, datetime):
+        return value.date()
     # SQLite returns ISO strings for DATETIME columns in some configurations.
     return date.fromisoformat(str(value)[:10])
 
 
 def _as_required_date(value: object) -> date:
-    parsed = _as_date(value)
+    if isinstance(value, date):
+        return value
+    # Handle datetime objects (fallback for older data or different DB configs)
+    from datetime import datetime
+
+    if isinstance(value, datetime):
+        return value.date()
+    # SQLite returns ISO strings for DATETIME columns in some configurations.
+    parsed = date.fromisoformat(str(value)[:10])
     if parsed is None:
         raise ValueError("Expected non-null date in required column")
     return parsed

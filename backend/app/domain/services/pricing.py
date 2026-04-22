@@ -65,9 +65,7 @@ class PricingStrategy(ABC):
 
         if receivable.is_cross_currency():
             if ctx.exchange_rate is None:
-                raise PricingError(
-                    "Cross-currency pricing requires an exchange rate in context"
-                )
+                raise PricingError("Cross-currency pricing requires an exchange rate in context")
             if ctx.exchange_rate.base_currency == face_currency:
                 raw_pv_settlement: Decimal = raw_pv_face * ctx.exchange_rate.rate
             elif ctx.exchange_rate.quote_currency == face_currency:
@@ -82,17 +80,13 @@ class PricingStrategy(ABC):
             present_value = Money(raw_pv_face, face_currency)
 
         # Discount stays in face currency — it's a direct subtraction before FX.
-        discount = Money(
-            receivable.face_value.amount - raw_pv_face, face_currency
-        )
+        discount = Money(receivable.face_value.amount - raw_pv_face, face_currency)
 
         return PricingResult(
             present_value=present_value,
             discount=discount,
             effective_monthly_rate=effective_rate,
-            applied_exchange_rate=(
-                ctx.exchange_rate.rate if ctx.exchange_rate else None
-            ),
+            applied_exchange_rate=(ctx.exchange_rate.rate if ctx.exchange_rate else None),
         )
 
 

@@ -61,9 +61,7 @@ class TestDuplicataMercantilStrategy:
 
         expected = Decimal("10000") / (Decimal("1.025") ** Decimal("2"))
         assert result.present_value.amount == Money(expected, "BRL").amount
-        assert result.discount.amount == Money(
-            Decimal("10000") - expected, "BRL"
-        ).amount
+        assert result.discount.amount == Money(Decimal("10000") - expected, "BRL").amount
 
     def test_reports_applied_rate(self) -> None:
         rec = _receivable(

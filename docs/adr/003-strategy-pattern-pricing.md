@@ -36,8 +36,8 @@ class PricingStrategyRegistry:
     def resolve(self, type_code: str) -> PricingStrategy: ...
 ```
 
-- Each strategy lives in its own module under
-  `domain/services/pricing_strategies/`.
+- Pricing strategies and the registry live in
+  `domain/services/pricing.py`.
 - Strategies are pure (no I/O) — they take a `ReceivableType` and return
   a `Decimal` spread. Pricing math (`PV = FV / (1+r)^t`) stays in a
   single method on the `Transaction` aggregate so strategies only decide

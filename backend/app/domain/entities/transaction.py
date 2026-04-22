@@ -153,15 +153,11 @@ class Transaction:
         self.status = TransactionStatus.CANCELLED
         self.cancellation_reason = reason
         self.version += 1
-        self._events.append(
-            TransactionCancelled(transaction_id=self.id, reason=reason)
-        )
+        self._events.append(TransactionCancelled(transaction_id=self.id, reason=reason))
 
     def assert_version_is(self, expected: int) -> None:
         if self.version != expected:
-            raise ConcurrencyConflictError(
-                f"Expected version {expected}, got {self.version}"
-            )
+            raise ConcurrencyConflictError(f"Expected version {expected}, got {self.version}")
 
     def pull_events(self) -> list[DomainEvent]:
         events = list(self._events)

@@ -32,9 +32,7 @@ class Receivable:
 
     def __post_init__(self) -> None:
         if self.maturity_date <= self.issue_date:
-            raise InvalidReceivableError(
-                "maturity_date must be strictly after issue_date"
-            )
+            raise InvalidReceivableError("maturity_date must be strictly after issue_date")
         if not self.face_value.is_positive():
             raise InvalidReceivableError("face_value must be positive")
         if not self.receivable_type_code:

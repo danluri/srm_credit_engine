@@ -152,9 +152,7 @@ class SqlAlchemyTransactionRepository(TransactionRepository):
         )
         self._s.add(orm)
 
-    def update_with_version(
-        self, transaction: Transaction, expected_version: int
-    ) -> None:
+    def update_with_version(self, transaction: Transaction, expected_version: int) -> None:
         stmt = (
             update(TransactionORM)
             .where(

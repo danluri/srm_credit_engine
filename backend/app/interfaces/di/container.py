@@ -76,9 +76,7 @@ def build_container(settings: Settings | None = None) -> Container:
         strategy_registry=strategy_registry,
     )
     update_rate_uc = UpdateExchangeRateUseCase(uow_factory=uow_factory)
-    statement_uc = GetSettlementStatementUseCase(
-        reader=SqlAlchemySettlementReader(engine)
-    )
+    statement_uc = GetSettlementStatementUseCase(reader=SqlAlchemySettlementReader(engine))
 
     return Container(
         settings=cfg,

@@ -132,9 +132,7 @@ class TestCreateTransactionUseCase:
 
     def test_cross_currency_with_fx_rate(self) -> None:
         uow = _uow_with_setup()
-        uow.exchange_rates.save(
-            ExchangeRate("USD", "BRL", Decimal("5.00"), datetime.now(UTC))
-        )
+        uow.exchange_rates.save(ExchangeRate("USD", "BRL", Decimal("5.00"), datetime.now(UTC)))
         uc = CreateTransactionUseCase(
             uow_factory=lambda: uow,
             strategy_registry=PricingStrategyRegistry.default(),

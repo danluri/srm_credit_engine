@@ -54,9 +54,7 @@ class CreateTransactionUseCase:
         with self._uow_factory() as uow:
             assignor = uow.assignors.get(cmd.assignor_id)
             if assignor is None or not assignor.is_active:
-                raise InvalidReceivableError(
-                    f"Assignor {cmd.assignor_id} not found or inactive"
-                )
+                raise InvalidReceivableError(f"Assignor {cmd.assignor_id} not found or inactive")
 
             built_lines: list[TransactionLine] = []
             view_lines: list[TransactionLineView] = []

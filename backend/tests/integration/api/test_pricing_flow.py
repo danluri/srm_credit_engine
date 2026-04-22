@@ -84,6 +84,22 @@ def test_create_transaction_requires_api_key(client: TestClient) -> None:
     assert resp.status_code == 401
 
 
+def test_simulate_rejects_invalid_face_currency_format(client: TestClient) -> None:
+    resp = client.post(
+        "/api/v1/pricing/simulate",
+        json={
+            "receivable_type_code": "DUPLICATA_MERCANTIL",
+            "face_value_amount": "1000.00",
+            "face_value_currency": "rSu",
+            "settlement_currency": "BRL",
+            "issue_date": "2026-04-01",
+            "maturity_date": "2026-05-01",
+            "base_monthly_rate": "0.01",
+        },
+    )
+    assert resp.status_code == 422
+
+
 def test_create_transaction_happy_path(client: TestClient) -> None:
     resp = client.post(
         "/api/v1/transactions",

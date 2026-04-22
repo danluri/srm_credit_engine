@@ -42,17 +42,13 @@ class Money:
 
     def __init__(self, amount: Decimal | str | int, currency_code: str) -> None:
         if isinstance(amount, float):
-            raise InvalidMoneyError(
-                "Money must be constructed from Decimal/str/int, never float"
-            )
+            raise InvalidMoneyError("Money must be constructed from Decimal/str/int, never float")
         if not isinstance(amount, self._allowed_amount_types):
             raise InvalidMoneyError(f"Unsupported amount type: {type(amount).__name__}")
 
         normalized_code = currency_code.upper() if isinstance(currency_code, str) else ""
         if normalized_code not in _CURRENCY_EXPONENTS:
-            raise InvalidMoneyError(
-                f"Currency '{currency_code}' is not a supported ISO 4217 code"
-            )
+            raise InvalidMoneyError(f"Currency '{currency_code}' is not a supported ISO 4217 code")
 
         try:
             decimal_amount = Decimal(amount)

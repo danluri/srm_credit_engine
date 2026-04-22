@@ -1,14 +1,17 @@
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 
+import { AiRiskPage } from "@/pages/AiRiskPage";
 import { OperatorPanel } from "@/pages/OperatorPanel";
 import { StatementPage } from "@/pages/StatementPage";
-import { AiRiskPage } from "@/pages/AiRiskPage";
 
 export function App() {
   return (
     <div className="app-shell">
       <header>
-        <h1>SRM Credit Engine</h1>
+        <div className="brand-lockup" aria-label="SRM Credit Engine">
+          <span className="brand-mark">SRM</span>
+          <span className="brand-subtitle">Credit Engine</span>
+        </div>
         <nav>
           <NavLink to="/operator" className={({ isActive }) => (isActive ? "active" : "")}>
             Operator Panel
@@ -31,9 +34,7 @@ export function App() {
         </Routes>
       </main>
       <footer>
-        <small>
-          FIDC receivables pricing · multi-currency · ACID settlement · v1.0
-        </small>
+        <small>FIDC receivables pricing | multi-currency | ACID settlement | v1.0</small>
       </footer>
     </div>
   );

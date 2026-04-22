@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+import app.ai_service.risk_chain as risk_chain
 import pytest
 from app.ai_service.risk_chain import (
     HeuristicRiskExplainer,
@@ -104,3 +105,35 @@ def test_build_explainer_falls_back_to_heuristic_without_api_key(
 
     explainer = build_explainer()
     assert isinstance(explainer, HeuristicRiskExplainer)
+
+
+def test_llm_invoke_retries_transient_failures(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(risk_chain, "_LLM_RETRY_WAIT_SECS", 0)
+    monkeypatch.setattr(risk_chain, "_LLM_RETRY_WAIT_MAX_SECS", 0)
+
+    class FlakyChain:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def invoke(self, payload: dict[str, str | int]) -> str:
+            self.calls += 1
+            if self.calls < 3:
+                raise RuntimeError("temporary provider failure")
+            return f"ok:{payload['receivable_type_code']}"
+
+    chain = FlakyChain()
+    result = risk_chain._invoke_llm_with_retry(
+        chain,
+        {
+            "receivable_type_code": "DUPLICATA_MERCANTIL",
+            "face_value_amount": "1000.00",
+            "face_value_currency": "BRL",
+            "settlement_currency": "BRL",
+            "effective_monthly_rate": "0.015000",
+            "term_in_days": 30,
+            "cross": "no",
+        },
+    )
+
+    assert result == "ok:DUPLICATA_MERCANTIL"
+    assert chain.calls == 3

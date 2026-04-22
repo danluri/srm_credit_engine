@@ -17,6 +17,27 @@ services:
       timeout: 3s
       retries: 10
 
+  # Optional: Local LLM via Ollama
+  # Usage: docker compose --profile ollama up -d ollama
+  # Default model: mistral
+  ollama:
+    image: ollama/ollama:latest
+    profiles:
+      - ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      OLLAMA_HOST: "0.0.0.0:11434"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    # Model download is handled by the one-shot ollama-init service below.
+
   backend:
     build:
       context: ./backend
@@ -27,6 +48,7 @@ services:
       SRM_API_KEY: dev-local-key
       SRM_AI_SERVICE_URL: http://ai:5001
       SRM_ENVIRONMENT: development
+      SRM_AI_PROXY_TIMEOUT_SECS: 480
     ports:
       - "8000:8000"
     depends_on:
@@ -35,18 +57,40 @@ services:
     volumes:
       - ./backend:/app
     command: >
-      sh -c "alembic upgrade head &&
+      sh -c "DB_URL_CHECK=$$(echo $$SRM_DATABASE_URL | sed 's/postgresql+psycopg/postgresql/');
+             if ! psql \"$$DB_URL_CHECK\" -c \"SELECT 1 FROM alembic_version WHERE version_num = '20260417_01' LIMIT 1;\" >/dev/null 2>&1; then
+               echo 'Running database migrations...';
+               alembic upgrade head;
+             else
+               echo 'Database already initialized, skipping migrations';
+             fi &&
              uvicorn app.interfaces.api.main:app --host 0.0.0.0 --port 8000 --reload"
 
   ai:
     build:
       context: ./backend
     restart: unless-stopped
+    profiles:
+      - ollama
     environment:
-      SRM_AI_MODE: mock
+      # AI Mode: mock (default) | openai | anthropic | ollama
+      #SRM_AI_MODE: mock
+
+      # For Ollama mode: point to the ollama service
+      SRM_AI_MODE: ollama
+      SRM_AI_MODEL: mistral
+      SRM_OLLAMA_BASE_URL: http://ollama:11434
+      SRM_OLLAMA_TIMEOUT_SECS: 420
+
+      OLLAMA_HOST: "0.0.0.0:11434"
+      OLLAMA_KEEP_ALIVE: "1h"
+
       FLASK_ENV: development
     ports:
       - "5001:5001"
+    depends_on:
+     # - backend
+      - ollama
     command: python -m app.ai_service.flask_app
 
   frontend:
@@ -55,7 +99,7 @@ services:
       target: dev
     restart: unless-stopped
     environment:
-      VITE_API_BASE_URL: http://localhost:8000/api/v1
+      VITE_API_URL: http://backend:8000
       VITE_API_KEY: dev-local-key
     ports:
       - "5173:5173"
@@ -65,5 +109,28 @@ services:
       - ./frontend:/app
       - /app/node_modules
 
+
+  ollama-init:
+    image: ollama/ollama:latest
+    profiles:
+      - ollama
+    depends_on:
+      - ollama
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    restart: "no"
+    entrypoint: >
+      sh -c "
+        until ollama list >/dev/null 2>&1; do
+          echo 'Waiting for Ollama...';
+          sleep 2;
+        done;
+        ollama pull mistral
+      "
+
 volumes:
   pgdata:
+  # Ollama model cache (only created when ollama profile is active)
+  ollama_data:

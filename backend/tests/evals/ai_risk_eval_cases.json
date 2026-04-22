@@ -1,0 +1,54 @@
+[
+  {
+    "name": "duplicata_brl_short_term",
+    "input": {
+      "receivable_type_code": "DUPLICATA_MERCANTIL",
+      "face_value_amount": "10000.00",
+      "face_value_currency": "BRL",
+      "effective_monthly_rate": "0.025",
+      "term_in_days": 30,
+      "settlement_currency": "BRL"
+    },
+    "must_mention": ["DUPLICATA_MERCANTIL", "Term", "Effective monthly rate"],
+    "must_not_mention": ["CPF", "CNPJ"]
+  },
+  {
+    "name": "cheque_brl_medium_term",
+    "input": {
+      "receivable_type_code": "CHEQUE_PRE_DATADO",
+      "face_value_amount": "5000.00",
+      "face_value_currency": "BRL",
+      "effective_monthly_rate": "0.04",
+      "term_in_days": 90,
+      "settlement_currency": "BRL"
+    },
+    "must_mention": ["CHEQUE_PRE_DATADO", "medium", "Effective monthly rate"],
+    "must_not_mention": ["CPF", "CNPJ"]
+  },
+  {
+    "name": "contrato_usd_brl_cross_currency",
+    "input": {
+      "receivable_type_code": "CONTRATO_MUTUO",
+      "face_value_amount": "7500.00",
+      "face_value_currency": "USD",
+      "effective_monthly_rate": "0.055",
+      "term_in_days": 180,
+      "settlement_currency": "BRL"
+    },
+    "must_mention": ["CONTRATO_MUTUO", "Cross-currency", "USD", "BRL"],
+    "must_not_mention": ["CPF", "CNPJ"]
+  },
+  {
+    "name": "unknown_type_defensive_default",
+    "input": {
+      "receivable_type_code": "UNMAPPED_XYZ",
+      "face_value_amount": "1200.00",
+      "face_value_currency": "BRL",
+      "effective_monthly_rate": "0.02",
+      "term_in_days": 45,
+      "settlement_currency": "BRL"
+    },
+    "must_mention": ["UNMAPPED_XYZ", "medium", "Term"],
+    "must_not_mention": ["CPF", "CNPJ"]
+  }
+]

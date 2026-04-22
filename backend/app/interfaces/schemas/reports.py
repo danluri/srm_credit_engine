@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from app.interfaces.schemas.common import APIModel
 
@@ -21,6 +21,13 @@ class SettlementRow(APIModel):
     status: str
     settled_at: date | None
     requested_at: date
+
+    @field_validator("settled_at", "requested_at", mode="before")
+    @classmethod
+    def convert_datetime_to_date(cls, v: object) -> object:
+        if isinstance(v, datetime):
+            return v.date()
+        return v
 
 
 class SettlementPageResponse(APIModel):

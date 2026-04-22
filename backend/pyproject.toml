@@ -77,6 +77,8 @@ markers = [
     "unit: fast, isolated unit tests",
     "integration: integration tests requiring DB",
     "e2e: end-to-end tests hitting HTTP API",
+    "evals: AI quality and contract evaluation tests",
+    "ollama: requires local Ollama runtime and the mistral model",
 ]
 asyncio_mode = "auto"
 

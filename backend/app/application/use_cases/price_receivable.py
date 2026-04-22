@@ -64,9 +64,7 @@ class PriceReceivableUseCase:
                     f"and {receivable.settlement_currency}"
                 )
 
-        ctx = PricingContext(
-            base_monthly_rate=cmd.base_monthly_rate, exchange_rate=fx
-        )
+        ctx = PricingContext(base_monthly_rate=cmd.base_monthly_rate, exchange_rate=fx)
         result = strategy.price(receivable, ctx)
 
         return PricingView(

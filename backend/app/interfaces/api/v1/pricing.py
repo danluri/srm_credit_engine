@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Body, Depends, Request, status
 
 from app.application.dto.pricing import (
     PriceReceivableCommand,
@@ -19,6 +19,24 @@ from app.interfaces.schemas.pricing import (
 )
 
 router = APIRouter(prefix="/pricing", tags=["pricing"])
+
+_PRICE_RECEIVABLE_BODY = Body(
+    ...,
+    openapi_examples={
+        "valid_brl": {
+            "summary": "Valid BRL simulation",
+            "value": {
+                "receivable_type_code": "DUPLICATA_MERCANTIL",
+                "face_value_amount": "1000.00",
+                "face_value_currency": "BRL",
+                "settlement_currency": "BRL",
+                "issue_date": "2026-04-01",
+                "maturity_date": "2026-05-01",
+                "base_monthly_rate": "0.01",
+            },
+        }
+    },
+)
 
 
 def _container(request: Request) -> Container:
@@ -39,17 +57,23 @@ def _create_tx_uc(
     "/simulate",
     response_model=PricingResponse,
     status_code=status.HTTP_200_OK,
-    responses={400: {"model": ErrorResponse}, 404: {"model": ErrorResponse}},
+    responses={
+        400: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+    },
     summary="Simulate the price of a single receivable",
     description=(
         "Applies the Strategy Pattern for the given receivable type, converts "
         "at the latest FX rate when cross-currency, and returns PV + discount. "
-        "Does NOT persist — intended for the operator's real-time simulator."
+        "Does NOT persist — intended for the operator's real-time simulator. "
+        "Business rules: maturity_date must be strictly after issue_date; "
+        "currency codes must be valid uppercase ISO codes."
     ),
 )
 async def simulate_pricing(
-    body: PriceReceivableRequest,
     uc: Annotated[PriceReceivableUseCase, Depends(_price_uc)],
+    body: Annotated[PriceReceivableRequest, _PRICE_RECEIVABLE_BODY],
 ) -> PricingResponse:
     view = uc.execute(
         PriceReceivableCommand(

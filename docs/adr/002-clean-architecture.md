@@ -42,7 +42,7 @@ Key conventions enforced by folder layout and code review:
 - **Adapters** in `infrastructure/` implement the ports:
   `SqlAlchemyAssignorRepository`, `SqlAlchemyTransactionRepository`,
   `RawSqlSettlementReader`, `FxRateExternalClient`, etc.
-- **Composition root** is `interfaces/api/container.py`. It's the *only*
+- **Composition root** is `interfaces/di/container.py`. It's the *only*
   place where concrete adapters are wired to ports. Use cases receive
   their dependencies via constructor injection.
 

@@ -61,9 +61,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(status_code=status, content=_payload(exc.code, str(exc)))
 
     @app.exception_handler(RequestValidationError)
-    async def validation_handler(
-        _: Request, exc: RequestValidationError
-    ) -> JSONResponse:
+    async def validation_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
         # Pydantic v2 may include raw exception objects inside ``ctx``; drop
         # them so the response is safe to JSON-encode.
         errors = []

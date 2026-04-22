@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Body, Depends, Request, status
 
 from app.application.dto.pricing import CreateTransactionCommand, TransactionLineCommand
 from app.application.use_cases.create_transaction import CreateTransactionUseCase
@@ -21,6 +21,25 @@ router = APIRouter(
     prefix="/transactions",
     tags=["transactions"],
     dependencies=[Depends(require_api_key)],
+)
+
+_CREATE_TRANSACTION_BODY = Body(
+    ...,
+    example={
+        "assignor_id": "11111111-1111-1111-1111-111111111111",
+        "settlement_currency": "BRL",
+        "base_monthly_rate": "0.01",
+        "lines": [
+            {
+                "receivable_type_code": "DUPLICATA_MERCANTIL",
+                "face_value_amount": "1000.00",
+                "face_value_currency": "BRL",
+                "issue_date": "2026-04-01",
+                "maturity_date": "2026-05-01",
+                "external_reference": "",
+            }
+        ],
+    },
 )
 
 
@@ -45,8 +64,8 @@ def _uc(c: Annotated[Container, Depends(_container)]) -> CreateTransactionUseCas
     summary="Create and settle a transaction (ACID batch liquidation)",
 )
 async def create_transaction(
-    body: CreateTransactionRequest,
     uc: Annotated[CreateTransactionUseCase, Depends(_uc)],
+    body: Annotated[CreateTransactionRequest, _CREATE_TRANSACTION_BODY],
 ) -> TransactionResponse:
     view = uc.execute(
         CreateTransactionCommand(
